@@ -1,0 +1,726 @@
+{
+  "name": "ClientFlow-AI",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3f4d8a45-5d03-4df7-8f1c-36ac3ab0253b",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7wW4PM3nF9mJZ6A9",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the incoming email and categorize it into exactly one of these 4 categories:\n\n1. \"NEW_CLIENT\": Someone inquiring about new mobile app / Flutter development services.\n2. \"OLD_CLIENT\": An existing client discussing an ongoing project, updates, or bug fixes.\n3. \"JOB_ALERT\": Job notifications, Flutter developer hiring alerts, or newsletters (e.g., Indeed, LinkedIn).\n4. \"SPAM_OTHER\": Promotional emails, marketing spam, or unrelated messages.\n\nEmail Subject: {{ $json.subject }}\nEmail From: {{ $json.from }}\nEmail Snippet: {{ $json.snippet }}\n\nReturn response strictly in JSON format with no markdown wrappers:\n{\n  \"category\": \"NEW_CLIENT\",\n  \"client_name\": \"Extracted Name or Unknown\",\n  \"client_email\": \"Extracted Email\",\n  \"summary\": \"Short 1 sentence summary\"\n}\n\nDo not include any thinking tags, reasoning, or preamble. Return ONLY valid JSON.",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        224,
+        0
+      ],
+      "id": "cd8ad2e0-d824-4bcc-98ac-58525c465b5d",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "7be1d56c-ed5e-458b-a965-faec1decb0b2",
+                    "leftValue": "={{ JSON.parse($json.text.substring($json.text.lastIndexOf('{'), $json.text.lastIndexOf('}') + 1)).category }}",
+                    "rightValue": "NEW_CLIENT",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "NEW_CLIENT"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6dc9c4df-88d1-46be-99ba-844085d552b6",
+                    "leftValue": "={{ JSON.parse($json.text.substring($json.text.lastIndexOf('{'), $json.text.lastIndexOf('}') + 1)).category }}",
+                    "rightValue": "OLD_CLIENT",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "OLD_CLIENT"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "bad96582-766d-4d5b-a936-01f2338bf362",
+                    "leftValue": "={{ JSON.parse($json.text.replace(/```json/g, '').replace(/```/g, '').trim()).category }}",
+                    "rightValue": "JOB_ALERT",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "JOB_ALERT"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b4970b76-ffb9-4d4c-9cf4-2f9659aa971a",
+                    "leftValue": "={{ JSON.parse($json.text.replace(/```json/g, '').replace(/```/g, '').trim()).category }}",
+                    "rightValue": "SPAM_OTHER",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "SPAM_OTHER"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        656,
+        -64
+      ],
+      "id": "3d9ce4d0-9e28-4f23-b55a-58e09cdd6009",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1lTXuRxsNuNSPv2KGuuTAxdUa8Yq2GdQqbocG2ENvrus",
+          "mode": "list",
+          "cachedResultName": "ClientFlow-AI",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lTXuRxsNuNSPv2KGuuTAxdUa8Yq2GdQqbocG2ENvrus/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Client-Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lTXuRxsNuNSPv2KGuuTAxdUa8Yq2GdQqbocG2ENvrus/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $today }}",
+            "Category(old/new)": "NEW_CLIENT",
+            "Project Summary": "={{ JSON.parse($json.text).summary }}",
+            "Client Name": "={{ JSON.parse($json.text).client_name }}",
+            "Client Email": "={{ JSON.parse($json.text).client_email || $('Gmail Trigger').item.json.from }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Category(old/new)",
+              "displayName": "Category(old/new)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Client Name",
+              "displayName": "Client Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Client Email",
+              "displayName": "Client Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Project Summary",
+              "displayName": "Project Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1104,
+        -224
+      ],
+      "id": "ec612a3e-e5cb-4460-9645-494a2091d69f",
+      "name": "Client-Leads",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "q24CiaX3ZJRg8mWZ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1lTXuRxsNuNSPv2KGuuTAxdUa8Yq2GdQqbocG2ENvrus",
+          "mode": "list",
+          "cachedResultName": "ClientFlow-AI",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lTXuRxsNuNSPv2KGuuTAxdUa8Yq2GdQqbocG2ENvrus/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1865471448,
+          "mode": "list",
+          "cachedResultName": "Job-Alerts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lTXuRxsNuNSPv2KGuuTAxdUa8Yq2GdQqbocG2ENvrus/edit#gid=1865471448"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $today }}",
+            "Job Title / Subject": "={{ $node[\"Gmail Trigger\"].json.Subject }}",
+            "Platform / Company": "={{ JSON.parse($node[\"Basic LLM Chain\"].json.text).client_name }}",
+            "Sender Email": "={{ JSON.parse($node[\"Basic LLM Chain\"].json.text).client_email }}",
+            "Job Summary": "={{ JSON.parse($node[\"Basic LLM Chain\"].json.text).summary }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Platform / Company",
+              "displayName": "Platform / Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Job Title / Subject",
+              "displayName": "Job Title / Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sender Email",
+              "displayName": "Sender Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Job Summary",
+              "displayName": "Job Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        976,
+        352
+      ],
+      "id": "67fd2bb5-ba65-4e59-bf06-64a6586fc676",
+      "name": "Save to Job-Alerts",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "q24CiaX3ZJRg8mWZ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1lTXuRxsNuNSPv2KGuuTAxdUa8Yq2GdQqbocG2ENvrus",
+          "mode": "list",
+          "cachedResultName": "ClientFlow-AI",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lTXuRxsNuNSPv2KGuuTAxdUa8Yq2GdQqbocG2ENvrus/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1858804673,
+          "mode": "list",
+          "cachedResultName": "Spams-Others",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lTXuRxsNuNSPv2KGuuTAxdUa8Yq2GdQqbocG2ENvrus/edit#gid=1858804673"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $today }}",
+            "Sender Name": "={{ JSON.parse($node[\"Basic LLM Chain\"].json.text).client_name }}",
+            "Sender Email": "={{ JSON.parse($node[\"Basic LLM Chain\"].json.text).client_email }}",
+            "Subject": "={{ $node[\"Gmail Trigger\"].json.Subject }}",
+            "Summary": "={{ JSON.parse($node[\"Basic LLM Chain\"].json.text).summary }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sender Name",
+              "displayName": "Sender Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sender Email",
+              "displayName": "Sender Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Subject",
+              "displayName": "Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        656,
+        336
+      ],
+      "id": "4656a0ee-dabd-433f-9cb7-93a408c2ecac",
+      "name": "Save to Spams-Others",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "q24CiaX3ZJRg8mWZ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1lTXuRxsNuNSPv2KGuuTAxdUa8Yq2GdQqbocG2ENvrus",
+          "mode": "list",
+          "cachedResultName": "ClientFlow-AI",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lTXuRxsNuNSPv2KGuuTAxdUa8Yq2GdQqbocG2ENvrus/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1348595946,
+          "mode": "list",
+          "cachedResultName": "Active-Projects",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lTXuRxsNuNSPv2KGuuTAxdUa8Yq2GdQqbocG2ENvrus/edit#gid=1348595946"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Client Email",
+              "lookupValue": "={{ $('Gmail Trigger').item.json.From.replace(/.*</, '').replace(/>.*/, '').trim() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1008,
+        112
+      ],
+      "id": "cb6c1904-4d2c-47da-bc2b-089f2701ec7b",
+      "name": "Old Clients",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "q24CiaX3ZJRg8mWZ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1G50CFGswXhYU3dEN7D6slb2izuFiKb_RlhwWDMt6GCE",
+          "mode": "list",
+          "cachedResultName": "Project Requirement Form (Responses)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1G50CFGswXhYU3dEN7D6slb2izuFiKb_RlhwWDMt6GCE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1115771239,
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1G50CFGswXhYU3dEN7D6slb2izuFiKb_RlhwWDMt6GCE/edit#gid=1115771239"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        -160
+      ],
+      "id": "fef8b590-3a15-4cc8-a302-6cca5548ccd0",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "hGjotVDe3G9Abrsr",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://7107.api.greenapi.com/waInstance710722719611/sendMessage/9ec76e72a58d4030b97a188e1c0746aff68eab664be4443ebd",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chatId\": \"923248961905@c.us\",\n  \"message\": \"🚨 NEW QUALIFIED LEAD!\\n\\nName: {{ $json['  Full Name  '] }}\\nEmail: {{ $json.Email }}\\nType: {{ $json['Project Type'] }}\\nBudget: {{ $json['Estimated Budget'] }}\\nDetails: {{ $json['  Project Overview & Details'] }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1904,
+        -160
+      ],
+      "id": "31d9e6d0-dee8-4dcb-9040-b3228bd81173",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "message": "=Hi {{ $node[\"Old Clients\"].json[\"Client Name\"] }},  Thank you for reaching out! Here is the latest status update on your project:  📌 Current Status: {{ $node[\"Old Clients\"].json[\"Project Status\"] }} 📅 Estimated Delivery: {{ $node[\"Old Clients\"].json[\"Estimated Delivery\"] }}  If you have any further questions, feel free to reply directly to this email.  Best regards, Laiba",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        224
+      ],
+      "id": "038121fd-2964-426b-9a88-2d82264541ef",
+      "name": "Reply to a message",
+      "webhookId": "360bc582-5e93-4826-8962-a2282dcc355b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7wW4PM3nF9mJZ6A9",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ JSON.parse($node[\"Basic LLM Chain\"].json.text).client_email }}",
+        "subject": "Re: Inquiry Received - Thanks for reaching out!",
+        "message": "=Hi {{ JSON.parse($node[\"Basic LLM Chain\"].json.text).client_name }},\n\nThank you for reaching out! We are excited to learn more about your project.\n\nTo help us review your scope and provide an accurate timeline & estimate, please take 2 minutes to fill out our Project Requirement Form:\nhttps://docs.google.com/forms/d/e/1FAIpQLScNhVTQj2cZsiIKkL0lbpIyQgy7E-z0cJXrdu4h2PcXqV0vgg/viewform?usp=publish-editor\n\nOnce submitted, we will review your details and get back to you shortly.\n\nBest regards,\nLaiba",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        -32
+      ],
+      "id": "e07458e7-2680-4ff9-a81f-59ce6eb0e601",
+      "name": "Reply to a message1",
+      "webhookId": "cea9a355-1a91-4f4a-b224-b70db5eb24e3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7wW4PM3nF9mJZ6A9",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "qwen/qwen3.6-27b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        160,
+        208
+      ],
+      "id": "78db52a0-5607-4a0b-a189-8d9a615f24fb",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "BpIDg3AdEq16EkMW",
+          "name": "Groq account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Client-Leads",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reply to a message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Old Clients",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save to Job-Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save to Spams-Others",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Client-Leads": {
+      "main": [
+        []
+      ]
+    },
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Old Clients": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "c5b96974-aaae-4082-8ab8-5b45057885c4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "afc43a7f83a0d7064d626cae93c5574880af7e3463ed6e683f229df099fcb812"
+  },
+  "nodeGroups": [],
+  "id": "jmD80j7UGI9qMtmB",
+  "tags": []
+}
